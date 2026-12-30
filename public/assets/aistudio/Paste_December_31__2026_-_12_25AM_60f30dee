@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GridGuard — 3D Mini Power Grid and Cyber-Attack Detection</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f3f5f1; color: #132e34; font: 15px system-ui, "Segoe UI", Arial, sans-serif; }
+  main { max-width: 1360px; margin: auto; padding: 18px 26px 28px; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    padding: 14px 26px; background: #fff; border-bottom: 1px solid #cdd8d5;
+  }
+  .brand { font-size: 22px; font-weight: 800; letter-spacing: -0.6px; display: flex; align-items: center; gap: 9px; }
+  .brand b { display: inline-block; background: #093f41; color: #baf382; padding: 4px 10px; border-radius: 11px; font-size: 19px; }
+  .brand i { font-style: normal; color: #0a7d74; }
+  .tagline { font-size: 11px; letter-spacing: 1.4px; font-weight: 700; text-transform: uppercase; color: #537174; flex: 1; min-width: 180px; }
+  .badge {
+    padding: 8px 16px; border-radius: 999px; font-weight: 700; font-size: 13px; white-space: nowrap;
+    background: #e2f6e9; color: #14603a; border: 1px solid #9bd4b0;
+  }
+  .badge.alert { background: #fde1e1; color: #a81f1f; border-color: #e05252; animation: pulse 0.7s infinite alternate; }
+  @keyframes pulse { from { box-shadow: 0 0 0 rgba(214,69,69,0); } to { box-shadow: 0 0 16px rgba(214,69,69,0.6); } }
+  h1 { font-size: clamp(23px, 3vw, 34px); letter-spacing: -1.2px; margin: 16px 0 4px; }
+  .lead { color: #51686a; margin: 4px 0 14px; line-height: 1.45; }
+  .alert-banner {
+    padding: 12px 18px; border-radius: 14px; font-size: 15px; font-weight: 600; margin-bottom: 14px;
+    background: #e6f5ec; border: 1px solid #9bd4b0; color: #14603a;
+  }
+  .alert-banner.on { background: #fde1e1; border-color: #e05252; color: #8f1c1c; animation: flash 0.55s infinite alternate; }
+  @keyframes flash { from { background: #fde1e1; } to { background: #f8c4c4; } }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 370px; gap: 16px; align-items: start; }
+  @media (max-width: 1080px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+  .col { display: grid; gap: 16px; }
+  .card { background: #fff; border: 1px solid #d8e1dd; border-radius: 19px; padding: 16px 18px; }
+  .card h2 { margin: 0; font-size: 16px; letter-spacing: -0.3px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .pill-tag { font-size: 10px; letter-spacing: 1.2px; font-weight: 700; text-transform: uppercase; color: #537174; }
+  .stage { background: radial-gradient(ellipse at 50% 42%, #2c5a63, #0e2a31 78%); color: #eaf7f0; padding: 0; overflow: hidden; border: 0; }
+  .stage .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 18px; font-size: 13px; }
+  .stage .bar b { font-weight: 700; }
+  .stage .tools { display: flex; gap: 6px; }
+  .stage button { color: #eaf7f0; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.28); font-size: 12px; padding: 7px 10px; border-radius: 9px; }
+  #scene { width: 100%; aspect-ratio: 2.05; display: block; cursor: grab; touch-action: none; }
+  #scene:active { cursor: grabbing; }
+  #hint { text-align: center; font-size: 11.5px; color: #a3c7c8; padding: 4px 12px 10px; }
+  .metrics { background: rgba(7,35,42,0.78); padding: 14px 20px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .metrics small { color: #a3c7c8; font-size: 10px; letter-spacing: 0.8px; text-transform: uppercase; font-weight: 700; display: block; margin-bottom: 5px; }
+  .metrics strong { font: 600 clamp(14px, 1.6vw, 21px) ui-monospace, "Courier New", monospace; color: #e6fff3; }
+  .metrics div:nth-child(3) strong { color: #c5f38a; }
+  .metrics div:nth-child(3) strong.bad { color: #ff8f8f; }
+  button { cursor: pointer; font: 700 13.5px system-ui, "Segoe UI", Arial; color: #132e34; background: #eef3f1; border: 0; padding: 11px 14px; border-radius: 11px; }
+  button:hover { filter: brightness(0.96); }
+  button:focus-visible { outline: 3px solid #f2a900; }
+  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 12px 0 10px; }
+  @media (max-width: 620px) { .btns { grid-template-columns: 1fr; } }
+  button.danger { background: #d64545; color: #fff; }
+  button.safe { background: #0a8f5b; color: #fff; }
+  button.ghost { background: #eef3f1; border: 1px solid #cdd8d5; }
+  button.on { outline: 3px solid #f2a900; }
+  .note { font-size: 12px; color: #537174; line-height: 1.45; margin: 0; }
+  #graph { width: 100%; height: 210px; display: block; margin-top: 10px; }
+  .legend { font-size: 12px; color: #537174; margin-top: 6px; display: flex; gap: 16px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 14px; height: 4px; vertical-align: middle; margin-right: 6px; border-radius: 2px; }
+  .kv { display: grid; grid-template-columns: 1fr auto; gap: 7px 10px; font-size: 13.5px; }
+  .kv .k { color: #51686a; }
+  .kv .v { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .v.bad { color: #c23030; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 8px; }
+  th, td { padding: 6px 7px; text-align: left; border-bottom: 1px solid #e2ebe8; font-variant-numeric: tabular-nums; }
+  th { color: #2a6f6a; font-size: 10px; text-transform: uppercase; letter-spacing: 0.7px; font-weight: 700; }
+  tr.culprit td { background: #fde1e1; color: #8f1c1c; font-weight: 700; }
+  tr.backup td { color: #0a7f52; font-weight: 600; }
+  .step { font-size: 12.5px; padding: 7px 10px; border-left: 3px solid #9fb8b4; margin-bottom: 6px; background: #f4f8f6; border-radius: 0 8px 8px 0; line-height: 1.4; }
+  .step.fail { border-left-color: #d64545; background: #fdecec; }
+  .step.pass { border-left-color: #22a06b; background: #ecf8f1; }
+  .subhead { font-size: 12px; color: #51686a; margin-top: 10px; }
+  footer.foot { padding: 6px 26px 24px; font-size: 12px; color: #7f9a97; text-align: center; }
+  code { background: #eef3f1; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><b>ϟ</b>Grid<i>Guard</i></div>
+  <div class="tagline">Cyber-attack detection on a mini power grid · virtual lab</div>
+  <div class="badge" id="badge">GRID NORMAL — KCL HOLDS</div>
+</header>
+
+<main>
+  <h1>Physics catches the hacker on a 3D mini grid</h1>
+  <p class="lead">One 230 V feeder, five poles and four houses. Drag the model to rotate it. Press a hack button and watch the grid laws catch the lying meter.</p>
+
+  <div class="alert-banner" id="banner">All meters report valid values. Sum of house currents equals the feeder current. Bill is correct.</div>
+
+  <div class="layout">
+    <div class="col">
+      <section class="card stage">
+        <div class="bar">
+          <span id="state">● Grid normal — KCL holds</span>
+          <div class="tools">
+            <button id="btnSpin">Spin on</button>
+            <button id="btnLabels">Labels on</button>
+            <button id="btnView">Reset view</button>
+          </div>
+        </div>
+        <canvas id="scene" aria-label="Rotatable 3D mini power grid with substation, poles, wires and four houses"></canvas>
+        <div id="hint">The model turns by itself · drag to rotate it to any angle · moving dots show current flow · red house and red wire show the hacked meter</div>
+        <div class="metrics">
+          <div><small>Feeder current</small><strong id="mFeeder">18.00 A</strong></div>
+          <div><small>Reported sum</small><strong id="mSum">18.00 A</strong></div>
+          <div><small>Mismatch Δ</small><strong id="mDelta">0.00 A</strong></div>
+          <div><small>Accused meter</small><strong id="mCulprit">None</strong></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="row"><h2>Hack controls</h2><span class="pill-tag">live demo</span></div>
+        <div class="btns">
+          <button class="danger" id="btnFakeReading">Hack House 3 — Fake Reading</button>
+          <button class="danger" id="btnFakeShutdown">Hack House 3 — Fake Shutdown</button>
+          <button class="safe" id="btnRestore">Restore Meter 3</button>
+          <button class="ghost" id="btnReset">Reset demo</button>
+        </div>
+        <p class="note">Simulated time runs at 60× real time. The feeder meter at the substation sends its reading on a separate path, so the program trusts it. Each meter adds small noise of ±0.05 A.</p>
+      </section>
+
+      <section class="card">
+        <div class="row"><h2>Mismatch graph — feeder current minus sum of meter reports</h2></div>
+        <canvas id="graph"></canvas>
+        <div class="legend">
+          <span><i style="background:#0a7d74"></i>Mismatch Δ (A)</span>
+          <span><i style="background:#3cae84"></i>Tolerance band ±0.5 A</span>
+          <span><i style="background:#d64545"></i>Attack region (Δ above tolerance)</span>
+          <span>Window: last 60 s of simulated time</span>
+        </div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="card">
+        <h2>KCL check (physics)</h2>
+        <div class="kv" style="margin-top:10px">
+          <div class="k">Feeder current (measured)</div><div class="v" id="kFeeder">18.00 A</div>
+          <div class="k">Sum of house meter reports</div><div class="v" id="kSum">18.00 A</div>
+          <div class="k">Mismatch Δ = feeder − sum</div><div class="v" id="kDelta">0.00 A</div>
+          <div class="k">Tolerance</div><div class="v">±0.50 A</div>
+        </div>
+        <div class="subhead">Power balance check (V × I)</div>
+        <div class="kv" style="margin-top:4px">
+          <div class="k">Feeder power V × I<sub>f</sub></div><div class="v" id="kPF">4.14 kW</div>
+          <div class="k">Sum of house powers</div><div class="v" id="kPS">4.14 kW</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Detection logic — live</h2>
+        <div id="steps" style="margin-top:8px"></div>
+      </section>
+
+      <section class="card">
+        <h2>Candidate test (find the liar)</h2>
+        <table id="candTable">
+          <thead><tr><th>If lying</th><th>Corrected I</th><th>Physics V/R</th><th>Score</th></tr></thead>
+          <tbody id="candBody"></tbody>
+        </table>
+        <p class="note" id="candNote" style="margin-top:8px">No mismatch. The candidate test runs only after KCL fails.</p>
+      </section>
+
+      <section class="card">
+        <h2>Bill — stays correct anyway</h2>
+        <div class="kv" style="margin-top:8px; margin-bottom:4px">
+          <div class="k">Simulated time</div><div class="v" id="clock">00:00:00</div>
+        </div>
+        <table>
+          <thead><tr><th>House</th><th>Billing I</th><th>kW</th><th>kWh</th><th>Cost (Rs.)</th></tr></thead>
+          <tbody id="billBody"></tbody>
+          <tfoot>
+            <tr><td><b>Total</b></td><td></td><td id="totKw">4.14</td><td id="totKwh">0.000</td><td id="totCost">0.00</td></tr>
+          </tfoot>
+        </table>
+        <p class="note" id="billNote" style="margin-top:8px">Tariff Rs. 8 per kWh. Billing current = meter report, or physics backup when the meter is compromised.</p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="foot">GridGuard • Educational simulation • Resistive house loads • RMS values • Feeder meter assumed trusted</footer>
+
+<script>
+// <logic>
+var GRID = {
+  V: 230,
+  houses: [
+    { id: 1, name: 'House 1', R: 57.5 },
+    { id: 2, name: 'House 2', R: 38.3333 },
+    { id: 3, name: 'House 3', R: 46.0 },
+    { id: 4, name: 'House 4', R: 76.6667 }
+  ],
+  TOL: 0.5,
+  FAKE_READING_A: 1.0,
+  FAKE_SHUTDOWN_ID: 3
+};
+
+function trueCurrents() {
+  return GRID.houses.map(function (h) { return GRID.V / h.R; });
+}
+
+function makeReading(attack, rnd) {
+  var T = trueCurrents();
+  var feeder = T.reduce(function (a, b) { return a + b; }, 0) + (rnd() - 0.5) * 0.10;
+  var meters = GRID.houses.map(function (h, i) {
+    var reported = T[i] + (rnd() - 0.5) * 0.10;
+    var claim = 'normal';
+    if (attack === 'fakeReading' && h.id === GRID.FAKE_SHUTDOWN_ID) {
+      reported = GRID.FAKE_READING_A + (rnd() - 0.5) * 0.10;
+      claim = 'reporting low';
+    }
+    if (attack === 'fakeShutdown' && h.id === GRID.FAKE_SHUTDOWN_ID) {
+      reported = 0.0;
+      claim = 'claims breaker open';
+    }
+    return {
+      id: h.id, name: h.name, R: h.R, expected: T[i],
+      reported: reported, claim: claim, power: GRID.V * reported
+    };
+  });
+  return { feeder: feeder, meters: meters };
+}
+
+function analyse(reading) {
+  var sum = reading.meters.reduce(function (a, m) { return a + m.reported; }, 0);
+  var delta = reading.feeder - sum;
+  var detected = Math.abs(delta) > GRID.TOL;
+  var candidates = [];
+  var culprit = null;
+  var backup = null;
+  if (detected) {
+    candidates = reading.meters.map(function (m) {
+      var corrected = m.reported + delta;
+      return {
+        id: m.id, corrected: corrected, expected: m.expected,
+        score: Math.abs(corrected - m.expected)
+      };
+    });
+    candidates.sort(function (a, b) { return a.score - b.score; });
+    culprit = candidates[0].id;
+    var hm = reading.meters.filter(function (m) { return m.id === culprit; })[0];
+    backup = { id: culprit, current: hm.expected, source: 'V / R physics model' };
+  }
+  var billing = reading.meters.map(function (m) {
+    var useBackup = culprit === m.id;
+    return {
+      id: m.id, current: useBackup ? m.expected : m.reported,
+      backup: useBackup
+    };
+  });
+  return {
+    sum: sum, delta: delta, detected: detected, candidates: candidates,
+    culprit: culprit, backup: backup, billing: billing
+  };
+}
+// </logic>
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var PI = Math.PI, cos = Math.cos, sin = Math.sin;
+  var attack = 'none';
+  var history = [];          // {t, delta}
+  var simTime = 0;           // seconds of simulated time
+  var energyKwh = [0, 0, 0, 0];
+  var lastTs = performance.now();
+  var TARIFF = 8;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var graph = $('graph'), ctx = graph.getContext('2d');
+  var sceneCanvas = $('scene'), sg = sceneCanvas.getContext('2d');
+
+  var ATTACK_TEXT = {
+    none: 'All meters report valid values. Sum of house currents equals the feeder current. Bill is correct.',
+    fakeReading: 'Meter 3 compromised. Fake low reading detected. Using physics-based backup reading. Bill stays correct.',
+    fakeShutdown: 'Meter 3 compromised. Fake shutdown command rejected. Using physics-based backup reading. Bill stays correct.'
+  };
+
+  function fmt(x, d) { return Number(x).toFixed(d === undefined ? 2 : d); }
+
+  /* ================= 3D SCENE ================= */
+  var W = 0, H = 0, k = 1, faces = [], yaw = 0.58, tilt = 0.40, flowT = 0;
+  var showLabels = true, drag = null, autoSpin = true;
+
+  var H3D = [
+    { id: 1, x: -265, z: -135, w: 110, h: 62, d: 90,
+      wall: ['#f1e2bd', '#cfb98c', '#b9a174'] },
+    { id: 2, x: -150, z: 135, w: 100, h: 58, d: 86,
+      wall: ['#cfe0e6', '#9fb6c0', '#879fa9'] },
+    { id: 3, x: 95, z: -135, w: 118, h: 66, d: 94,
+      wall: ['#f3d7b5', '#d9b58c', '#c19c73'] },
+    { id: 4, x: 260, z: 135, w: 104, h: 60, d: 88,
+      wall: ['#d9e6cf', '#b3c7a6', '#9cb08f'] }
+  ];
+  var ROOF = ['#b1472f', '#8c3623', '#782d1c'];
+  var ROOF_BAD = ['#ff5a4a', '#c9302c', '#e64040'];
+  var WALL_BAD = ['#ff9a8f', '#d9534a', '#b43c34'];
+  var POLES = [-320, -170, -20, 130, 270];
+  var BRANCH = { 1: -320, 2: -170, 3: 130, 4: 270 };
+  var lastReading = null, lastRes = null;
+
+  function fit(c, cx) {
+    var w = c.clientWidth, h = c.clientHeight, r = Math.min(2, window.devicePixelRatio || 1);
+    if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) {
+      c.width = Math.round(w * r); c.height = Math.round(h * r);
+    }
+    cx.setTransform(r, 0, 0, r, 0, 0);
+    cx.clearRect(0, 0, w, h);
+    return [w, h];
+  }
+
+  function P(p) {
+    var a = p[0] * cos(yaw) + p[2] * sin(yaw);
+    var b = p[2] * cos(yaw) - p[0] * sin(yaw);
+    return [W / 2 + k * a, H * 0.54 + k * (b * sin(tilt) - (p[1] - 40) * cos(tilt)), b * cos(tilt) + p[1] * sin(tilt)];
+  }
+
+  function shade(base, f) {
+    return 'rgb(' + base.map(function (c) { return Math.min(255, Math.round(c * f)); }).join(',') + ')';
+  }
+
+  function poly(v, color, layer) {
+    var pts = v.map(P), d = pts.reduce(function (s, q) { return s + q[2]; }, 0) / v.length + (layer || 0);
+    faces.push([d, function () {
+      sg.beginPath();
+      pts.forEach(function (q, i) { if (i === 0) sg.moveTo(q[0], q[1]); else sg.lineTo(q[0], q[1]); });
+      sg.closePath();
+      sg.fillStyle = color; sg.fill();
+      sg.strokeStyle = color; sg.lineWidth = 0.7; sg.stroke();
+    }]);
+  }
+
+  function box(x, y, z, w, h, d, cols, layer) {
+    var p = [];
+    for (var i = 0; i < 8; i++) {
+      p.push([x + (i & 1 ? 0.5 : -0.5) * w, y + (i & 2 ? 0.5 : -0.5) * h, z + (i & 4 ? 0.5 : -0.5) * d]);
+    }
+    [[0, 1, 5, 4], [0, 4, 6, 2], [0, 2, 3, 1], [1, 3, 7, 5], [4, 5, 7, 6], [2, 6, 7, 3]].forEach(function (f, idx) {
+      poly(f.map(function (j) { return p[j]; }), cols[idx === 5 ? 0 : idx % 2 ? 1 : 2], layer || 0);
+    });
+  }
+
+  function cyl(A, B, r, base, N, layer) {
+    N = N || 16;
+    var diff = [B[0] - A[0], B[1] - A[1], B[2] - A[2]];
+    var len = Math.sqrt(diff[0] * diff[0] + diff[1] * diff[1] + diff[2] * diff[2]) || 1;
+    var u = diff.map(function (a) { return a / len; });
+    function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+    var v = cross(u, Math.abs(u[1]) < 0.95 ? [0, 1, 0] : [0, 0, 1]);
+    var l = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) || 1;
+    v = v.map(function (a) { return a / l; });
+    var w2 = cross(u, v), ra = [], rb = [];
+    for (var i = 0; i < N; i++) {
+      var an = i * 2 * PI / N;
+      var n = [v[0] * cos(an) + w2[0] * sin(an), v[1] * cos(an) + w2[1] * sin(an), v[2] * cos(an) + w2[2] * sin(an)];
+      ra.push([A[0] + r * n[0], A[1] + r * n[1], A[2] + r * n[2]]);
+      rb.push([B[0] + r * n[0], B[1] + r * n[1], B[2] + r * n[2]]);
+    }
+    for (var j = 0; j < N; j++) {
+      var j2 = (j + 1) % N;
+      var s = (ra[j][1] - A[1] - 0.4 * (ra[j][0] - A[0]) + 0.2 * (ra[j][2] - A[2])) / r;
+      poly([ra[j], rb[j], rb[j2], ra[j2]], shade(base, 0.78 + s * 0.22 + 0.18 * Math.pow(Math.max(0, s), 6)), layer || 0);
+    }
+    poly(ra, shade(base, 0.88), layer || 0);
+    poly(rb, shade(base, 1.06), layer || 0);
+  }
+
+  function span(p0, p1, sag, n) {
+    var pts = [];
+    for (var i = 0; i <= n; i++) {
+      var u = i / n;
+      pts.push([
+        p0[0] + (p1[0] - p0[0]) * u,
+        p0[1] + (p1[1] - p0[1]) * u - sag * 4 * u * (1 - u),
+        p0[2] + (p1[2] - p0[2]) * u
+      ]);
+    }
+    return pts;
+  }
+
+  function wirePath(pts, flow, cableCol, dotCol) {
+    var sp = pts.map(P);
+    var total = 0;
+    for (var i = 0; i < pts.length - 1; i++) {
+      total += Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1], pts[i + 1][2] - pts[i][2]);
+    }
+    var N = Math.max(3, Math.round(total / 30));
+    var speed = 0.09 + Math.abs(flow) * 0.032;
+    for (var s = 0; s < pts.length - 1; s++) {
+      (function (s) {
+        var p = sp[s], q = sp[s + 1];
+        faces.push([(p[2] + q[2]) / 2 + 1, function () {
+          sg.lineCap = 'round';
+          sg.lineWidth = 2.8 * k + 1.2; sg.strokeStyle = '#0b2227';
+          sg.beginPath(); sg.moveTo(p[0], p[1]); sg.lineTo(q[0], q[1]); sg.stroke();
+          sg.lineWidth = 1.7 * k + 0.8; sg.strokeStyle = cableCol;
+          sg.beginPath(); sg.moveTo(p[0], p[1]); sg.lineTo(q[0], q[1]); sg.stroke();
+          for (var j = 0; j < N; j++) {
+            var u = ((flowT * speed + j / N) % 1 + 1) % 1;
+            var t = u * (pts.length - 1);
+            if (t >= s && t < s + 1) {
+              var f = t - s;
+              var dx = p[0] + (q[0] - p[0]) * f, dy = p[1] + (q[1] - p[1]) * f;
+              sg.beginPath(); sg.arc(dx, dy, Math.max(1.4, 2.4 * k + 0.7), 0, 2 * PI);
+              sg.fillStyle = dotCol; sg.fill();
+            }
+          }
+        }]);
+      })(s);
+    }
+  }
+
+  function rr(cx, x, y, w, h, r) {
+    cx.beginPath();
+    cx.moveTo(x + r, y);
+    cx.arcTo(x + w, y, x + w, y + h, r);
+    cx.arcTo(x + w, y + h, x, y + h, r);
+    cx.arcTo(x, y + h, x, y, r);
+    cx.arcTo(x, y, x + w, y, r);
+    cx.closePath();
+  }
+
+  function pill(text, pos, col, bg) {
+    var p = P(pos);
+    sg.font = '700 ' + Math.max(10, Math.round(9 + 2.2 * k)) + 'px system-ui, "Segoe UI", Arial';
+    var tw = sg.measureText(text).width + 16, th = 22;
+    var x = Math.max(tw / 2 + 6, Math.min(W - tw / 2 - 6, p[0]));
+    var y = Math.max(th / 2 + 6, Math.min(H - 14, p[1]));
+    sg.fillStyle = bg || 'rgba(7,29,35,0.88)';
+    rr(sg, x - tw / 2, y - th / 2, tw, th, 8); sg.fill();
+    sg.strokeStyle = col; sg.lineWidth = 1.2; sg.stroke();
+    sg.fillStyle = col; sg.textAlign = 'center'; sg.textBaseline = 'middle';
+    sg.fillText(text, x, y + 1);
+  }
+
+  function drawHouse(h, bad) {
+    var cx = h.x, cz = h.z, w = h.w, ht = h.h, d = h.d;
+    var walls = bad ? WALL_BAD : h.wall;
+    var roof = bad ? ROOF_BAD : ROOF;
+    box(cx, ht / 2, cz, w, ht, d, walls, 0);
+    // gable roof, ridge along x
+    var dz = d / 2 + 8, wx = w / 2 + 8, rh = 34, y = ht;
+    var A = [cx - wx, y, cz + dz], B = [cx + wx, y, cz + dz], C = [cx + wx, y + rh, cz], D = [cx - wx, y + rh, cz];
+    var E = [cx - wx, y, cz - dz], F = [cx + wx, y, cz - dz];
+    poly([A, B, C, D], roof[0], 1);
+    poly([F, E, D, C], roof[1], 1);
+    poly([B, F, C], walls[2], 1);
+    poly([E, A, D], walls[2], 1);
+    // windows and door on both z faces
+    var win = bad ? ['#ffb0a8', '#e04a40', '#bb3a32'] : ['#fff2c2', '#ffd76e', '#e8b94f'];
+    [cz + d / 2, cz - d / 2].forEach(function (zf) {
+      var sgn = zf > cz ? 1 : -1;
+      box(cx - w * 0.28, 15, zf + sgn * 1.5, 16, 30, 3, ['#3b2c20', '#5a4330', '#4a3626'], 2);
+      box(cx + w * 0.16, ht * 0.62, zf + sgn * 1.5, 20, 15, 3, win, 2);
+      box(cx + w * 0.38, ht * 0.62, zf + sgn * 1.5, 14, 15, 3, win, 2);
+    });
+    // smart meter on the camera-facing wall
+    box(cx + w * 0.32, ht * 0.30, cz + d / 2 + 3, 17, 15, 4, bad ? ['#ffd0cc', '#7a1f1f', '#a02a2a'] : ['#d6ebe8', '#20383f', '#2f5a63'], 3);
+  }
+
+  function scene(reading, res) {
+    var sz = fit(sceneCanvas, sg);
+    W = sz[0]; H = sz[1];
+    k = Math.min(W / 1020, H / 540);
+    faces = [];
+    var comp = res.detected ? res.culprit : null;
+
+    // ground and road
+    poly([[-440, 0, -235], [440, 0, -235], [440, 0, 235], [-440, 0, 235]], '#27463a', -600);
+    poly([[-440, 0.6, -26], [440, 0.6, -26], [440, 0.6, 26], [-440, 0.6, 26]], '#39494c', -590);
+    for (var lx = -420; lx < 440; lx += 70) {
+      poly([[lx, 0.8, -2], [lx + 34, 0.8, -2], [lx + 34, 0.8, 2], [lx, 0.8, 2]], '#c8d3c9', -589);
+    }
+
+    // substation transformer and pole
+    box(-398, 26, 0, 54, 52, 74, ['#9fb0b3', '#5d6f76', '#4a5a61'], 0);
+    box(-398, 55, 0, 40, 6, 54, ['#c4d2d2', '#84979c', '#6f8388'], 0);
+    cyl([-412, 58, 16], [-412, 72, 16], 4, [210, 170, 90], 10, 0);
+    cyl([-384, 58, 16], [-384, 72, 16], 4, [210, 170, 90], 10, 0);
+    box(-398, 13, 38, 30, 20, 4, ['#d6ebe8', '#20383f', '#2f5a63'], 2);
+    cyl([-352, 0, 0], [-352, 158, 0], 5, [120, 94, 68], 12, 0);
+    box(-352, 148, 0, 7, 6, 64, ['#8a6f52', '#6b543e', '#5a4734'], 0);
+
+    // feeder poles
+    POLES.forEach(function (px) {
+      cyl([px, 0, 0], [px, 150, 0], 4.6, [122, 96, 70], 12, 0);
+      box(px, 140, 0, 6, 5, 58, ['#8a6f52', '#6b543e', '#5a4734'], 0);
+      [-22, 22].forEach(function (zz) {
+        cyl([px, 142, zz], [px, 150, zz], 3, [225, 235, 235], 8, 0);
+      });
+    });
+
+    // houses
+    reading.meters.forEach(function (m) {
+      var h = H3D[m.id - 1];
+      drawHouse(h, comp === m.id);
+    });
+
+    // feeder wire: substation pole to each pole
+    var tops = [[-352, 154, 0]].concat(POLES.map(function (px) { return [px, 152, 0]; }));
+    var feederPts = [];
+    for (var i = 0; i < tops.length - 1; i++) {
+      var seg = span(tops[i], tops[i + 1], 16, 10);
+      feederPts = feederPts.concat(i === 0 ? seg : seg.slice(1));
+    }
+    wirePath(feederPts, reading.feeder, '#bfe9e4', comp ? '#ffb35c' : '#eaff99');
+
+    // branch wires to each house
+    reading.meters.forEach(function (m) {
+      var h = H3D[m.id - 1];
+      var px = BRANCH[m.id];
+      var nearZ = h.z < 0 ? h.z + h.d / 2 : h.z - h.d / 2;
+      var pts = span([px, 150, 0], [h.x, h.h + 12, nearZ], 12, 12);
+      var bad = comp === m.id;
+      wirePath(pts, m.expected, bad ? '#ff7b6b' : '#bfe9e4', bad ? '#ff5c5c' : '#eaff99');
+    });
+
+    // draw in depth order
+    faces.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (f) { f[1](); });
+
+    // red pulsing ring on the hacked house
+    if (comp) {
+      var hc = H3D[comp - 1];
+      var pc = P([hc.x, 4, hc.z]);
+      var pulse = 0.55 + 0.35 * sin(flowT * 6);
+      sg.beginPath();
+      sg.ellipse(pc[0], pc[1], 74 * k, 34 * k, 0, 0, 2 * PI);
+      sg.strokeStyle = 'rgba(255,92,92,' + pulse.toFixed(2) + ')';
+      sg.lineWidth = 3.2; sg.setLineDash([10, 7]); sg.stroke();
+      sg.setLineDash([]);
+    }
+
+    // labels
+    if (showLabels) {
+      if (reading) {
+        pill('Substation · 230 V', [-398, 96, 0], '#d7f7ff');
+        pill('Feeder ' + fmt(reading.feeder) + ' A', [-352, 182, 0], comp ? '#ffb35c' : '#eaff99');
+        reading.meters.forEach(function (m) {
+          var h = H3D[m.id - 1];
+          var bad = comp === m.id;
+          var txt = 'H' + m.id + ' · ' + fmt(m.reported) + ' A' + (bad ? ' — HACKED' : '');
+          pill(txt, [h.x, h.h + 34 + 24, h.z],
+            bad ? '#ffd7d2' : '#d7f7ff',
+            bad ? 'rgba(120,20,20,0.94)' : 'rgba(7,29,35,0.88)');
+        });
+      }
+    }
+  }
+
+  /* ================= MISMATCH GRAPH ================= */
+  function drawGraph() {
+    var sz = fit(graph, ctx);
+    var w = sz[0], h = sz[1];
+    var padL = 46, padR = 10, padT = 10, padB = 24;
+    ctx.clearRect(0, 0, w, h);
+    var yMax = 6, yMin = -1.5, xMax = 60;
+    function X(t) { return padL + (t / xMax) * (w - padL - padR); }
+    function Y(v) { return padT + (yMax - v) / (yMax - yMin) * (h - padT - padB); }
+    ctx.fillStyle = 'rgba(60,174,132,0.18)';
+    ctx.fillRect(padL, Y(0.5), w - padL - padR, Y(-0.5) - Y(0.5));
+    ctx.strokeStyle = '#e2ebe8'; ctx.lineWidth = 1;
+    ctx.fillStyle = '#7f9a97'; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'right';
+    [-1, 0, 1, 2, 3, 4, 5, 6].forEach(function (v) {
+      var y = Y(v);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+      ctx.fillText(v + ' A', padL - 6, y + 4);
+    });
+    ctx.strokeStyle = '#9ab0ac'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(padL, Y(0)); ctx.lineTo(w - padR, Y(0)); ctx.stroke();
+    ctx.textAlign = 'center';
+    var t0 = Math.max(0, simTime - xMax);
+    for (var s = 0; s <= 60; s += 10) {
+      var tt = t0 + s;
+      if (tt > simTime + 0.001) break;
+      ctx.fillText(fmt(tt, 0) + ' s', X(tt - t0), h - 6);
+    }
+    if (history.length < 2) return;
+    ctx.lineWidth = 2.2; ctx.strokeStyle = '#0a7d74'; ctx.beginPath();
+    var first = true;
+    for (var i = 0; i < history.length; i++) {
+      var p = history[i];
+      var x2 = X(p.t - t0), y2 = Y(Math.max(yMin, Math.min(yMax, p.delta)));
+      if (first) { ctx.moveTo(x2, y2); first = false; } else { ctx.lineTo(x2, y2); }
+    }
+    ctx.stroke();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#d64545'; ctx.beginPath();
+    var on = false;
+    for (var j = 0; j < history.length; j++) {
+      var q = history[j];
+      var above = Math.abs(q.delta) > 0.5;
+      var xq = X(q.t - t0), yq = Y(Math.max(yMin, Math.min(yMax, q.delta)));
+      if (above && !on) { ctx.moveTo(xq, yq); on = true; }
+      else if (above) { ctx.lineTo(xq, yq); }
+      else { on = false; }
+    }
+    ctx.stroke();
+  }
+
+  /* ================= DOM RENDER ================= */
+  function render(reading, res) {
+    var compromised = res.detected ? res.culprit : null;
+
+    var badge = $('badge'), banner = $('banner');
+    if (res.detected) {
+      badge.textContent = 'ATTACK DETECTED — METER ' + compromised + ' COMPROMISED';
+      badge.className = 'badge alert';
+      banner.textContent = ATTACK_TEXT[attack];
+      banner.className = 'alert-banner on';
+      $('state').textContent = '⚠ Attack detected — Meter ' + compromised + ' is lying';
+    } else {
+      badge.textContent = 'GRID NORMAL — KCL HOLDS';
+      badge.className = 'badge';
+      banner.textContent = ATTACK_TEXT.none;
+      banner.className = 'alert-banner';
+      $('state').textContent = '● Grid normal — KCL holds';
+    }
+
+    $('btnFakeReading').classList.toggle('on', attack === 'fakeReading');
+    $('btnFakeShutdown').classList.toggle('on', attack === 'fakeShutdown');
+
+    $('mFeeder').textContent = fmt(reading.feeder) + ' A';
+    $('mSum').textContent = fmt(res.sum) + ' A';
+    var md = $('mDelta');
+    md.textContent = (res.delta >= 0 ? '+' : '') + fmt(res.delta) + ' A';
+    md.className = res.detected ? 'bad' : '';
+    $('mCulprit').textContent = res.detected ? 'Meter ' + compromised : 'None';
+
+    $('kFeeder').textContent = fmt(reading.feeder) + ' A';
+    $('kSum').textContent = fmt(res.sum) + ' A';
+    var dEl = $('kDelta');
+    dEl.textContent = (res.delta >= 0 ? '+' : '') + fmt(res.delta) + ' A';
+    dEl.className = 'v' + (res.detected ? ' bad' : '');
+    $('kPF').textContent = fmt(GRID.V * reading.feeder / 1000) + ' kW';
+    var sumP = reading.meters.reduce(function (a, m) { return a + m.power; }, 0);
+    $('kPS').textContent = fmt(sumP / 1000) + ' kW';
+
+    var html = '';
+    html += '<div class="step ' + (res.detected ? 'fail' : 'pass') + '"><b>Step 1 — KCL check:</b> feeder ' +
+      fmt(reading.feeder) + ' A, sum of meters ' + fmt(res.sum) + ' A, mismatch ' + fmt(Math.abs(res.delta)) +
+      ' A. ' + (res.detected ? 'Above 0.50 A tolerance → attack.' : 'Inside 0.50 A tolerance → KCL holds.') + '</div>';
+    if (res.detected) {
+      html += '<div class="step"><b>Step 2 — Combination test:</b> add mismatch to each meter in turn and compare with its physics value V / R.</div>';
+      html += '<div class="step fail"><b>Step 3 — Verdict:</b> Meter ' + compromised +
+        ' has the lowest score. It is compromised. Backup reading = ' + fmt(res.backup.current) +
+        ' A from ' + res.backup.source + '.</div>';
+      if (attack === 'fakeShutdown') {
+        html += '<div class="step fail"><b>Command guard:</b> shutdown command for Meter ' + compromised + ' rejected. Breaker stays closed.</div>';
+      }
+    } else {
+      html += '<div class="step"><b>Step 2 — Combination test:</b> not needed, KCL holds.</div>';
+      html += '<div class="step pass"><b>Step 3 — Verdict:</b> grid normal. Meter reports used for billing.</div>';
+    }
+    $('steps').innerHTML = html;
+
+    var cb = $('candBody');
+    cb.innerHTML = '';
+    if (res.detected) {
+      res.candidates.forEach(function (c) {
+        var tr = document.createElement('tr');
+        if (c.id === compromised) tr.className = 'culprit';
+        tr.innerHTML = '<td>Meter ' + c.id + '</td><td>' + fmt(c.corrected) + ' A</td><td>' +
+          fmt(c.expected) + ' A</td><td>' + fmt(c.score) + '</td>';
+        cb.appendChild(tr);
+      });
+      $('candNote').textContent = 'Lowest score wins: Meter ' + compromised + '. Score 0.00 A means the corrected current matches V / R exactly.';
+    } else {
+      $('candNote').textContent = 'No mismatch. The candidate test runs only after KCL fails.';
+    }
+
+    var bb = $('billBody');
+    bb.innerHTML = '';
+    var totKw = 0, totKwh = 0;
+    res.billing.forEach(function (b, i) {
+      var kw = GRID.V * b.current / 1000;
+      totKw += kw; totKwh += energyKwh[i];
+      var tr = document.createElement('tr');
+      if (b.backup) tr.className = 'backup';
+      tr.innerHTML = '<td>House ' + b.id + (b.backup ? ' (backup)' : '') + '</td><td>' + fmt(b.current) +
+        ' A</td><td>' + fmt(kw) + '</td><td>' + fmt(energyKwh[i], 3) + '</td><td>' + fmt(energyKwh[i] * TARIFF) + '</td>';
+      bb.appendChild(tr);
+    });
+    $('totKw').textContent = fmt(totKw);
+    $('totKwh').textContent = fmt(totKwh, 3);
+    $('totCost').textContent = fmt(totKwh * TARIFF);
+    $('billNote').textContent = res.detected
+      ? 'Meter ' + compromised + ' report is ignored for billing. The physics backup V / R keeps the bill correct.'
+      : 'Tariff Rs. 8 per kWh. Billing current = meter report, or physics backup when the meter is compromised.';
+
+    var s = Math.floor(simTime);
+    var hh = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60), ss = s % 60;
+    $('clock').textContent = ('0' + hh).slice(-2) + ':' + ('0' + mm).slice(-2) + ':' + ('0' + ss).slice(-2);
+  }
+
+  function tick() {
+    var now = performance.now();
+    var dtReal = Math.min(0.25, (now - lastTs) / 1000);
+    if (dtReal < 0) dtReal = 0;
+    lastTs = now;
+    var dtSim = dtReal * 60;        // 60x real time
+    simTime += dtSim;
+
+    var reading = makeReading(attack, Math.random);
+    var res = analyse(reading);
+    res.billing.forEach(function (b, i) {
+      energyKwh[i] += GRID.V * b.current / 1000 * (dtSim / 3600);
+    });
+
+    history.push({ t: simTime, delta: res.delta });
+    while (history.length && history[0].t < simTime - 62) history.shift();
+
+    lastReading = reading; lastRes = res;
+    render(reading, res);
+    drawGraph();
+  }
+
+  /* animation loop for the 3D view */
+  var lastFrame = performance.now();
+  function frame(now) {
+    var dt = Math.min(0.12, Math.max(0, (now - lastFrame) / 1000));
+    lastFrame = now;
+    flowT += dt;
+    if (!drag && autoSpin) yaw += dt * 0.38;
+    if (lastReading && lastRes) scene(lastReading, lastRes);
+    requestAnimationFrame(frame);
+  }
+
+  /* controls */
+  $('btnFakeReading').addEventListener('click', function () { attack = 'fakeReading'; tick(); });
+  $('btnFakeShutdown').addEventListener('click', function () { attack = 'fakeShutdown'; tick(); });
+  $('btnRestore').addEventListener('click', function () { attack = 'none'; tick(); });
+  $('btnReset').addEventListener('click', function () {
+    attack = 'none'; history = []; simTime = 0; energyKwh = [0, 0, 0, 0];
+    yaw = 0.58; tilt = 0.40; autoSpin = true;
+    $('btnSpin').textContent = 'Spin on';
+    tick();
+  });
+  $('btnLabels').addEventListener('click', function () {
+    showLabels = !showLabels;
+    $('btnLabels').textContent = showLabels ? 'Labels on' : 'Labels off';
+  });
+  $('btnSpin').addEventListener('click', function () {
+    autoSpin = !autoSpin;
+    $('btnSpin').textContent = autoSpin ? 'Spin on' : 'Spin off';
+  });
+  $('btnView').addEventListener('click', function () { yaw = 0.58; tilt = 0.40; });
+
+  sceneCanvas.addEventListener('pointerdown', function (e) {
+    drag = [e.clientX, e.clientY, yaw, tilt];
+    sceneCanvas.setPointerCapture(e.pointerId);
+  });
+  sceneCanvas.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    yaw = drag[2] + (e.clientX - drag[0]) * 0.008;
+    tilt = Math.max(0.20, Math.min(1.15, drag[3] + (e.clientY - drag[1]) * 0.006));
+  });
+  sceneCanvas.addEventListener('lostpointercapture', function () { drag = null; });
+  sceneCanvas.addEventListener('pointerup', function () { drag = null; });
+
+  window.addEventListener('resize', drawGraph);
+
+  setInterval(tick, 250);
+  tick();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

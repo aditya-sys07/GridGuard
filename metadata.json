@@ -1,0 +1,6 @@
+{
+  "name": "GridGuard — 3D Mini Power Grid",
+  "description": "Interactive 3D mini power grid simulator demonstrating KCL-based cyber-attack detection, candidate meter isolation, and physics-backed billing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
